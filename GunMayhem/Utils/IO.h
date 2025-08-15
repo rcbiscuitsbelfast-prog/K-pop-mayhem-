@@ -22,6 +22,19 @@ static bool CheckForExtension(string fileName)
 	return false;
 }
 
+#if defined(PLATFORM_ANDROID)
+static bool LoadTextFileToLinesAndroid(const char* fileName, std::vector<std::string>& outLines)
+{
+	char* data = LoadFileText(fileName);
+	if (data == NULL) return false;
+	std::stringstream ss(std::string(data));
+	UnloadFileText(data);
+	std::string lineContent = "";
+	while (std::getline(ss, lineContent)) outLines.push_back(lineContent);
+	return true;
+}
+#endif
+
 static std::fstream& GotoLine(std::fstream& file, unsigned int num)
 {
 	if (num < 1) return file;
@@ -38,6 +51,22 @@ static std::fstream& GotoLine(std::fstream& file, unsigned int num)
 static int GetLineFromWord(string fileName, string word)
 {
 	if (!CheckForExtension(fileName)) fileName += extention;
+#if defined(PLATFORM_ANDROID)
+	std::vector<std::string> lines;
+	if (!LoadTextFileToLinesAndroid(fileName.c_str(), lines)) return NULL;
+	int returnLine = 1;
+	for (const std::string& line : lines)
+	{
+		std::stringstream ss(line);
+		std::string buffer = "";
+		while (ss >> buffer)
+		{
+			if (buffer == word) return returnLine;
+		}
+		++returnLine;
+	}
+	return NULL;
+#else
 	int returnLine = 1;
 	fstream inFile(fileName);
 	string temp = "", buffer = "";
@@ -52,6 +81,7 @@ static int GetLineFromWord(string fileName, string word)
 		++returnLine;
 	}
 	return NULL;
+#endif
 }
 
 static bool CheckForWord(string fileName, string word, int segment = 1)
@@ -161,6 +191,12 @@ static void SaveMultipleLines(vector<short> newLines, vector<string> newValues, 
 static int GetNumberOfLines(string fileName)
 {
 	if (!CheckForExtension(fileName)) fileName += extention;
+#if defined(PLATFORM_ANDROID)
+	std::vector<std::string> lines;
+	if (!LoadTextFileToLinesAndroid(fileName.c_str(), lines)) return 0;
+	if (lines.size() == 1 && lines[0] == "") return 0;
+	return (int)lines.size();
+#else
 	fstream countLines(fileName);
 	int numOfLines = 0;
 	string Null = "";
@@ -176,6 +212,7 @@ static int GetNumberOfLines(string fileName)
 	}
 	countLines.close();
 	return numOfLines;
+#endif
 }
 
 static void AddLine(string newLine, string fileName)
@@ -205,12 +242,19 @@ static void AddMultipleLines(vector<string>& newValues, string fileName)
 static string GetLine(unsigned int line, string fileName)
 {
 	if (!CheckForExtension(fileName)) fileName += extention;
+#if defined(PLATFORM_ANDROID)
+	std::vector<std::string> lines;
+	if (!LoadTextFileToLinesAndroid(fileName.c_str(), lines)) return "";
+	if (line == 0 || line > lines.size()) return "";
+	return lines[line - 1];
+#else
 	fstream getLine(fileName);
 	string returnValue = "";
 	GotoLine(getLine, line);
 	std::getline(getLine, returnValue);
 	getLine.close();
 	return returnValue;
+#endif
 }
 
 static void ReplaceLine(string fileName, string replaceLine)
@@ -230,6 +274,17 @@ static string GetSegmentFromLine(string fileName, unsigned int lineNumber, int s
 {
 	int tracker = 1;
 	if (!CheckForExtension(fileName)) fileName += extention;
+#if defined(PLATFORM_ANDROID)
+	std::string inputLine = GetLine(lineNumber, fileName);
+	std::stringstream ss(inputLine);
+	std::string buffer = "";
+	while (ss >> buffer)
+	{
+		if (tracker == segment)	return buffer;
+		++tracker;
+	}
+	return "";
+#else
 	fstream search(fileName);
 	GotoLine(search, lineNumber);
 
@@ -245,6 +300,7 @@ static string GetSegmentFromLine(string fileName, unsigned int lineNumber, int s
 		++tracker;
 	}
 	return "";
+#endif
 }
 
 static void ReplaceSegementInLine(string fileName, unsigned int lineNumber, int segment, string replace)

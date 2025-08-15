@@ -60,7 +60,7 @@ static void LoadGameTextures()
 #pragma region Levels
 	textures.insert({ K_LEVEL1_BG, LoadTexture("Assests/LevelAssets/BGs/minecraftPOG.png")});
 	textures.insert({ K_LEVEL1_PLAT, LoadTexture("Assests/LevelAssets/Platforms/default_platform.png")});
-	textures.insert({ K_LEVEL2_BG, LoadTexture("Assests/LevelAssets/Bgs/Level2BG.png")});
+	textures.insert({ K_LEVEL2_BG, LoadTexture("Assests/LevelAssets/BGs/Level2BG.png")});
 	textures.insert({ K_LEVEL2_PLAT, LoadTexture("Assests/LevelAssets/Platforms/Level2Platform.png")});
 	
 #pragma endregion
@@ -112,6 +112,23 @@ static void LoadGameTextures()
 
 static void LoadGuns()
 {
+#if defined(PLATFORM_ANDROID)
+	char* fileContent = LoadFileText("TextFiles/Guns.txt");
+	if (fileContent != NULL)
+	{
+		std::stringstream fileStream(std::string(fileContent));
+		UnloadFileText(fileContent);
+		std::string temp = "", key = "", type = "";
+		while (std::getline(fileStream, temp))
+		{
+			std::stringstream ss(temp);
+			ss >> type;
+			ss >> key;
+			if (type == "1") guns.first.insert({ key, Gun(temp) });
+			else guns.second.insert({ key, Gun(temp) });
+		}
+	}
+#else
 	fstream inFile("TextFiles/Guns.txt");
 	string temp = "", key = "", type = "";
 	while (!inFile.eof())
@@ -123,10 +140,68 @@ static void LoadGuns()
 		if (type == "1") guns.first.insert({ key, Gun(temp) });			
 		else guns.second.insert({ key, Gun(temp) });
 	}		
+#endif
 }
 
 static void LoadLevels()
 {
+#if defined(PLATFORM_ANDROID)
+	char* fileContent = LoadFileText("TextFiles/levels.txt");
+	if (fileContent != NULL)
+	{
+		std::stringstream fileStream(std::string(fileContent));
+		UnloadFileText(fileContent);
+		string temp = "", x = "", name = "";
+		bool inLevel = false;
+		vector<int> xPos;
+		xPos.reserve(4);
+		short platform_count = 0, counter = 0, levelNum = 0;
+		while (std::getline(fileStream, temp))
+		{
+			stringstream ss(temp);
+			if (!inLevel)
+			{
+				++levelNum;
+				name = "Level" + to_string(levelNum);
+				inLevel = true;			
+				ss >> temp;			
+				while (ss >> x)
+					xPos.push_back(stoi(x));
+				platform_count = stoi(temp);
+				levels.insert({name , Level("Level" + to_string(levelNum) + "BG", "Level" + to_string(levelNum) + "Platform", xPos)});
+				xPos.clear();
+			}
+			else
+			{
+				Rectangle rec = {0, 0, 0, 4};
+				counter = 0;
+				stringstream ss2(temp);
+				while (ss2 >> temp)
+				{
+					switch (counter)
+					{
+					case 0:
+					{
+						rec.x = stof(temp);
+					}break;
+					case 1:
+					{
+						rec.y = stof(temp);
+					}break;
+					case 2:
+					{
+						rec.width = stof(temp);
+					}break;				
+					}
+					++counter;
+				}
+				--platform_count;
+				levels[name].addPlatform(rec);
+				if(platform_count == 0) inLevel = false;
+			}
+		}
+	}
+#else
 	fstream inFile("TextFiles/levels.txt");
 	string temp = "", x = "", name = "";
 	bool inLevel = false;
@@ -177,6 +252,7 @@ static void LoadLevels()
 			if(platform_count == 0) inLevel = false;
 		}
 	}
+#endif
 }
 
 static void LoadPerks()
@@ -218,6 +294,57 @@ static void LoadMusic(unordered_map<string, Music>& m)
 
 static void LoadControls()
 {	
+#if defined(PLATFORM_ANDROID)
+	char* fileContent = LoadFileText("TextFiles/Controls.txt");
+	if (fileContent != NULL)
+	{
+		std::stringstream fileStream(std::string(fileContent));
+		UnloadFileText(fileContent);
+		string temp;
+		short i = 0;
+		while (std::getline(fileStream, temp))
+		{
+			stringstream ss(temp);
+			short j = 0;
+			while (ss >> temp)
+			{
+				int k = stoi(temp);
+				switch (k)
+				{			
+				case KEY_ENTER:
+					Ckeys[i][j] = "Enter";
+						break;
+				case KEY_RIGHT:
+					Ckeys[i][j] = "Right";
+						break;
+				case KEY_LEFT:
+					Ckeys[i][j] = "Left";
+						break;
+				case KEY_DOWN:
+					Ckeys[i][j] = "Down";
+						break;
+				case KEY_UP:
+					Ckeys[i][j] = "Up";
+						break;
+				case KEY_LEFT_SHIFT:
+					Ckeys[i][j] = "LShift";
+						break;
+				case KEY_LEFT_CONTROL:
+					Ckeys[i][j] = "LCtrl";
+						break;
+				case KEY_LEFT_ALT:
+					Ckeys[i][j] = "LAlt";
+						break;
+				case KEY_RIGHT_SHIFT:
+					Ckeys[i][j] = "RShift";
+						break;
+				}
+				++j;
+			}
+			++i;
+		}
+	}
+#else
 	fstream inFile("TextFiles/Controls.txt");
 	string temp;
 	short i = 0;
@@ -258,73 +385,10 @@ static void LoadControls()
 			case KEY_RIGHT_SHIFT:
 				Ckeys[i][j] = "RShift";
 					break;
-			case KEY_RIGHT_CONTROL:
-				Ckeys[i][j] = "RCtrl";
-					break;
-			case KEY_RIGHT_ALT:
-				Ckeys[i][j] = "RAlt";
-					break;
-			case KEY_KP_0:
-				Ckeys[i][j] = "KP0";
-					break;
-			case KEY_KP_1:
-				Ckeys[i][j] = "KP1";
-					break;
-			case KEY_KP_2:
-				Ckeys[i][j] = "KP2";
-					break;
-			case KEY_KP_3:
-				Ckeys[i][j] = "KP3";
-					break;
-			case KEY_KP_4:
-				Ckeys[i][j] = "KP4";
-					break;
-			case KEY_KP_5:
-				Ckeys[i][j] = "KP5";
-					break;
-			case KEY_KP_6:
-				Ckeys[i][j] = "KP6";
-					break;
-			case KEY_KP_7:
-				Ckeys[i][j] = "KP7";
-					break;
-			case KEY_KP_8:
-				Ckeys[i][j] = "KP8";
-					break;
-			case KEY_KP_9:
-				Ckeys[i][j] = "KP9";
-					break;
-			case KEY_KP_DECIMAL:
-				Ckeys[i][j] = "KP.";
-					break;
-			case KEY_KP_DIVIDE:
-				Ckeys[i][j] = "KP/";
-					break;
-			case KEY_KP_MULTIPLY:
-				Ckeys[i][j] = "KP*";
-					break;
-			case KEY_KP_SUBTRACT:
-				Ckeys[i][j] = "KP-";
-					break;
-			case KEY_KP_ADD:
-				Ckeys[i][j] = "KP+";
-					break;
-			case KEY_KP_ENTER:
-				Ckeys[i][j] = "KP_Enter";
-					break;
-			case KEY_KP_EQUAL:
-				Ckeys[i][j] = "KP=";
-				break;
-			case KEY_SPACE:
-				Ckeys[i][j] = "Space";
-				break;
-			default:
-				Ckeys[i][j] = static_cast<char>(k);
-				break;
 			}
 			++j;
 		}
 		++i;
 	}
-	inFile.close();
+#endif
 }

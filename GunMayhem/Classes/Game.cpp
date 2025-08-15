@@ -119,25 +119,22 @@ void Game::AddPlayer(const Color& color, const string& name, const PlayerType& p
 	//players.push_back(Player((float)levels[currentLevelKey].GetXPositions()[size], -100.f, 0, 0, 0, 0, 0, 0, name, color, playertype));
 	players.push_back(Player((float)Random(600, 200), -100.f, 0, 0, 0, 0, 0, 0, name, color, playertype));
 
-	fstream inFile("TextFiles/Controls.txt");
 	string temp = "";
-	while (!inFile.eof() && index < players.size())
+	while (index < players.size())
 	{
-		if(players[index].GetPlayerType() == PlayerType::Player)
+		if (players[index].GetPlayerType() == PlayerType::Player)
 		{
-			std::getline(inFile, temp);
+			temp = GetLine(index + 1, "TextFiles/Controls.txt");
 			vector<int> c;
 			stringstream ss(temp);
-			while (ss >> temp)
-				c.push_back(stoi(temp));
+			while (ss >> temp) c.push_back(stoi(temp));
 			players[index].SetControls(c);
 			if (players[index].GetPlayerType() == PlayerType::AI) players[index].SetName(name);
-			else if(players[index].GetName().find("Player") != string::npos)
+			else if (players[index].GetName().find("Player") != string::npos)
 				players[index].SetName("Player" + to_string(index + 1));
 		}
 		++index;
 	}
-	inFile.close();
 }
 
 void Game::RemovePlayer(const Player& p)
@@ -376,7 +373,7 @@ void Game::PlayerSetUpLogic(GameScreen& cs)
 			for (short k = 0; k < players.size(); k++)
 			{
 				players[k].SetKnockbackScale(0.3f, 0.5f);
-				players[k].SetCollider(levels[currentLevelKey].GetXPositions()[k], -1000.f);
+				players[k].SetCollider((float)levels[currentLevelKey].GetXPositions()[k], -1000.f);
 			}
 		}
 	}
