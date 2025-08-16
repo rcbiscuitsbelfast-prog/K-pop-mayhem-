@@ -55,13 +55,24 @@ android {
     sourceSets {
         main {
             assets.srcDirs = [
-                'src/main/assets',
-                "$rootDir/../GunMayhem/Assests",
-                "$rootDir/../GunMayhem/TextFiles"
+                'src/main/assets'
             ]
         }
     }
 }
+
+// Copy non-Android project assets into the app assets before build
+tasks.register('copyGameAssets', Copy) {
+    from "$rootDir/../GunMayhem/Assests"
+    into "$projectDir/src/main/assets/Assests"
+}
+
+tasks.register('copyTextFiles', Copy) {
+    from "$rootDir/../GunMayhem/TextFiles"
+    into "$projectDir/src/main/assets/TextFiles"
+}
+
+preBuild.dependsOn 'copyGameAssets', 'copyTextFiles'
 
 dependencies {
 }

@@ -18,9 +18,6 @@ if (NOT NDK_ROOT)
     message(FATAL_ERROR "Android NDK path not found")
 endif()
 
-add_library(native_app_glue STATIC ${NDK_ROOT}/sources/android/native_app_glue/android_native_app_glue.c)
-target_include_directories(native_app_glue PUBLIC ${NDK_ROOT}/sources/android/native_app_glue)
-
 # Paths
 set(WORKSPACE_ROOT ${CMAKE_CURRENT_LIST_DIR}/../../../../../)
 set(RAYLIB_SRC_DIR ${WORKSPACE_ROOT}/raylib/src)
@@ -49,14 +46,20 @@ file(GLOB GAME_SOURCES
     ${GAME_UTILS_DIR}/*.cpp
 )
 
-add_library(gunmayhem SHARED ${GAME_SOURCES})
+add_library(gunmayhem SHARED
+    ${GAME_SOURCES}
+    ${NDK_ROOT}/sources/android/native_app_glue/android_native_app_glue.c
+)
 
 target_include_directories(gunmayhem PRIVATE
     ${GAME_SRC_DIR}
     ${GAME_CLASSES_DIR}
     ${GAME_UTILS_DIR}
     ${RAYLIB_SRC_DIR}
+    ${NDK_ROOT}/sources/android/native_app_glue
 )
+
+target_compile_definitions(gunmayhem PRIVATE PLATFORM_ANDROID GRAPHICS_API_OPENGL_ES2)
 
 # Link libraries
 find_library(log-lib log)
@@ -81,7 +84,6 @@ target_link_libraries(raylib
 #       and raylib (rcore.c) will call main() via android_main()
 target_link_libraries(gunmayhem
     raylib
-    native_app_glue
     ${log-lib}
     ${android-lib}
     ${glesv2-lib}
